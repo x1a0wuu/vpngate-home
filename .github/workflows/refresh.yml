@@ -1,0 +1,34 @@
+name: refresh-vpngate
+on:
+  schedule:
+    - cron: "17 3 */3 * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - ".github/workflows/**"
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build JP+KR pool
+        run: python3 scripts/build_clash.py --country JP,KR --tcp-only --no-ur --top-n 16 --out vpngate-jp-kr.yaml
+      - name: Extract provider file
+        run: |
+          python3 - <<'EOF'
+          import re
+          s = open("vpngate-jp-kr.yaml", encoding="utf-8").read()
+          m = re.search(r"^proxies:\n(.*?)^proxy-groups:", s, re.S | re.M)
+          open("vpngate-provider.yaml", "w", encoding="utf-8").write("proxies:\n" + m.group(1))
+          EOF
+      - name: Commit if changed
+        run: |
+          git config user.name "vpngate-refresh"
+          git config user.email "actions@github.com"
+          git add vpngate-provider.yaml vpngate-jp-kr.yaml.state.json
+          git diff --cached --quiet || git commit -m "refresh vpngate pool $(date -u +%F)"
+          git push
