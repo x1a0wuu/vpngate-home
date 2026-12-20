@@ -14,7 +14,7 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build JP+KR pool
         run: python3 scripts/build_clash.py --country JP,KR --tcp-only --no-ur --top-n 16 --out vpngate-jp-kr.yaml
       - name: Extract provider file
